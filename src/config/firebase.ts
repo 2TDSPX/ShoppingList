@@ -1,0 +1,22 @@
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAuth } from "firebase/auth"
+
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDH4QwYqyW8cg53aCQNk2ld113hJ75oV3I",
+  authDomain: "shoppinglist-15b57.firebaseapp.com",
+  projectId: "shoppinglist-15b57",
+  storageBucket: "shoppinglist-15b57.firebasestorage.app",
+  messagingSenderId: "740996654477",
+  appId: "1:740996654477:web:f422fc9a17ab9fbc8cc9c4"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app)
+
+export { auth }
