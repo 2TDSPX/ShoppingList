@@ -21,7 +21,7 @@ const LoginScreen = ({ navigation }) => {
             const user = response.user
 
             console.log("Login realizado com sucesso:", user.uid)
-            navigation.navigate("HomeScreen")
+            // navigation.navigate("HomeScreen")
         } catch(error) {
             Alert.alert(
                 "Ops!",
@@ -44,7 +44,7 @@ const LoginScreen = ({ navigation }) => {
 
             await updateProfile(user, { displayName: name })
 
-            navigation.navigate("HomeScreen")
+            // navigation.navigate("HomeScreen")
         } catch(error) {
             Alert.alert(
                 "Problemas ao cadastrar!",

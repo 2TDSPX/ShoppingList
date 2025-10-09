@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react"
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList } from "react-native"
+import { useEffect, useState, useLayoutEffect } from "react"
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, Button } from "react-native"
 
 import { db } from "../config/firebase"
 import { collection, getDocs, addDoc, doc, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore'
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Dialog from 'react-native-dialog'
+import { auth } from '../config/firebase'
+import { signOut } from "firebase/auth";
 
-const HomeScreen = () => {
+const HomeScreen = ({navigation}) => {
     const [productName, setProductName] = useState("")
     const [products, setProducts] = useState([])
 
@@ -83,6 +85,14 @@ const HomeScreen = () => {
         setVisible(false)
     }
 
+    const handleLogout = async () => {
+        try {
+            await signOut(auth)
+        } catch(error) {
+            console.error("Erro ao sair:", error)
+        }
+    }
+
     useEffect(() => {
         // fetchProducts()
         
@@ -96,6 +106,14 @@ const HomeScreen = () => {
 
         return () => unsubscribe()
     }, [])
+
+    useLayoutEffect(() => {
+        navigation.setOptions({
+            headerRight: () => (
+                <Button title="Sair" onPress={handleLogout} />
+            )
+        })
+    }, [navigation])
 
     return(
         <View style={styles.container}>
