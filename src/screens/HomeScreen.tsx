@@ -1,12 +1,21 @@
 import { useEffect, useState, useLayoutEffect } from "react"
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, Button } from "react-native"
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, Button, Pressable } from "react-native"
 
-import { db } from "../config/firebase"
+import { db, storage } from "../config/firebase"
 import { collection, getDocs, addDoc, doc, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore'
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Dialog from 'react-native-dialog'
 import { auth } from '../config/firebase'
 import { signOut } from "firebase/auth";
+
+//npx expo install expo-image-picker
+import * as ImagePicker from 'expo-image-picker'
+
+//npx expo install expo-image-manipulator
+//npx expo install expo-image
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
+import { Image } from 'expo-image'
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 
 const HomeScreen = ({navigation}) => {
     const [productName, setProductName] = useState("")
@@ -16,8 +25,17 @@ const HomeScreen = ({navigation}) => {
     const [selectedProductName, setSelectedProductName] = useState("")
     const [selectedProductId, setSelectedProductId] = useState("")
 
+    const [showImage, setShowImage] = useState(false)
+    const [selectedImage, setSelectedImage] = useState("")
+
     const renderItem = ({ item }) => (
         <View style={styles.itemContainer}>
+            <Pressable onPress={() => presentImage(item.image)}>
+                <Image
+                    source={{uri: item.image}}
+                    style={{ width: 80, height: 80, borderRadius: 6 }}
+                />
+            </Pressable>
             <Text style={styles.itemText}>
                 {item.name}
             </Text>
@@ -46,9 +64,23 @@ const HomeScreen = ({navigation}) => {
     // }
 
     const addProduct = async () => {
+        if (productName.trim() === "") {
+            setProductName("")
+            return
+        }
+        const uri = await pickMedia()
         try {
+            var imageUri = null
+            if (uri) {
+                const fileName = uri.split("/").pop()
+                console.log("Nome do arquivo:", fileName)
+
+                const compressedUri = await compressImage(uri)
+                imageUri = await uploadMediaAsync(compressedUri, `uploads/${fileName}`)
+            }
             const docRef = await addDoc(collection(db, 'ShoppingList'), {
-                name: productName
+                name: productName,
+                image: imageUri
             })
             //setProducts(prev => [...prev, {id: docRef.id, name: productName}])
             setProductName("")
@@ -90,6 +122,49 @@ const HomeScreen = ({navigation}) => {
             await signOut(auth)
         } catch(error) {
             console.error("Erro ao sair:", error)
+        }
+    }
+
+    const pickMedia = async () => {
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            quality: 1,
+            // allowsEditing: true
+        })
+        if (!result.canceled) {
+            return result.assets[0].uri
+        } else {
+            return null
+        }
+    }
+
+    const compressImage = async (uri: string) => {
+        const manipulated = await manipulateAsync(
+            uri,
+            [{ resize: { width: 400 } }],
+            { compress: 0.6, format: SaveFormat.WEBP }
+        )
+        return manipulated.uri
+    }
+
+    const uploadMediaAsync = async (uri: string, path: string) => {
+        const response = await fetch(uri)
+        const blob = await response.blob()
+
+        //path = photos/nome_do_arquivo.jpg
+        const fileRef = ref(storage, path)
+
+        await uploadBytes(fileRef, blob)
+
+        const downloadURL = await getDownloadURL(fileRef)
+
+        return downloadURL
+    }
+
+    const presentImage = (image) => {
+        if (image) {
+            setSelectedImage(image)
+            setShowImage(true)
         }
     }
 
@@ -156,6 +231,19 @@ const HomeScreen = ({navigation}) => {
                 <Dialog.Button label="Cancelar" onPress={() => setVisible(false)} />
                 <Dialog.Button label="Atualizar" onPress={handleUpdate} />
             </Dialog.Container>
+
+            {showImage && (
+                <Pressable 
+                    onPress={() => setShowImage(false)}
+                    style={styles.overlay}
+                >
+                    <Image
+                        source={{uri: selectedImage }}
+                        style={styles.fullImage}
+                        contentFit="contain"
+                    />
+                </Pressable>
+            )}
         </View>
     )
 }
@@ -214,5 +302,21 @@ const styles = StyleSheet.create({
         color: "#333333",
         width: '100%',
         flex: 1,
+    },
+    overlay: {
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: 'rgba(0,0,0,0.8)',
+        justifyContent: 'center',
+        alignItems: 'center'
+
+    },
+    fullImage: {
+        width: '90%',
+        height: '80%',
+        borderRadius: 10
     }
 })
